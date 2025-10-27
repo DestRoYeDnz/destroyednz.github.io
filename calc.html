@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Face Painter Quote Calculator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-indigo-50 via-white to-pink-50 min-h-screen flex items-center justify-center p-6">
+  <div class="w-full max-w-md bg-white shadow-2xl rounded-2xl p-6 border border-gray-100">
+    <h2 class="text-2xl font-semibold text-center text-indigo-600 mb-6">🎨 Face Painter Quote</h2>
+
+    <!-- HOURLY SETTINGS -->
+    <div class="space-y-3">
+      <div>
+        <label class="block text-gray-700 font-medium">Hourly Rate ($/hr)</label>
+        <input id="rate" type="number" value="60" min="0" class="w-full mt-1 rounded-lg border-gray-300 focus:ring-indigo-500 focus:border-indigo-500" />
+      </div>
+
+      <div>
+        <label class="block text-gray-700 font-medium">Hours Booked</label>
+        <input id="hours" type="number" value="3" min="0" class="w-full mt-1 rounded-lg border-gray-300 focus:ring-indigo-500 focus:border-indigo-500" />
+      </div>
+
+      <!-- TRAVEL COST -->
+      <div class="border-t pt-4 mt-4">
+        <label class="block text-gray-700 font-medium">Travel Type</label>
+        <select id="travelType" class="w-full mt-1 rounded-lg border-gray-300 focus:ring-indigo-500 focus:border-indigo-500">
+          <option value="perkm">Per km</option>
+          <option value="flat">Flat Rate</option>
+        </select>
+
+        <div id="travelInputs" class="mt-2 space-y-2">
+          <input id="distance" type="number" value="20" min="0" placeholder="Distance (km)" class="w-full rounded-lg border-gray-300 focus:ring-indigo-500 focus:border-indigo-500" />
+          <input id="travelRate" type="number" value="0.85" step="0.01" min="0" placeholder="Cost per km ($)" class="w-full rounded-lg border-gray-300 focus:ring-indigo-500 focus:border-indigo-500" />
+        </div>
+      </div>
+
+      <!-- SUPPLY COST -->
+      <div class="border-t pt-4 mt-4">
+        <label class="block text-gray-700 font-medium">Supply Type</label>
+        <select id="supplyType" class="w-full mt-1 rounded-lg border-gray-300 focus:ring-indigo-500 focus:border-indigo-500">
+          <option value="perperson">Per Person</option>
+          <option value="flat">Flat Rate</option>
+        </select>
+
+        <div id="supplyInputs" class="mt-2 space-y-2">
+          <input id="supplyCost" type="number" value="2.5" step="0.1" min="0" placeholder="Cost per person ($)" class="w-full rounded-lg border-gray-300 focus:ring-indigo-500 focus:border-indigo-500" />
+          <input id="guests" type="number" value="40" min="0" placeholder="Guests / faces" class="w-full rounded-lg border-gray-300 focus:ring-indigo-500 focus:border-indigo-500" />
+        </div>
+      </div>
+
+      <!-- GST -->
+      <div class="border-t pt-4 mt-4 flex items-center justify-between">
+        <label class="text-gray-700 font-medium">Include GST (15%)</label>
+        <input id="includeGST" type="checkbox" checked class="w-5 h-5 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500" />
+      </div>
+    </div>
+
+    <!-- CALCULATE BUTTON -->
+    <button onclick="calculate()" class="w-full mt-6 bg-indigo-600 text-white py-3 rounded-xl font-semibold text-lg hover:bg-indigo-700 transition">
+      Calculate Total
+    </button>
+
+    <!-- RESULTS -->
+    <div id="result" class="mt-6 hidden text-center">
+      <h3 class="text-xl font-bold text-indigo-700 mb-2">Estimated Total</h3>
+      <div id="totalDisplay" class="text-3xl font-extrabold text-gray-900"></div>
+      <div class="mt-3 text-gray-600 text-sm space-y-1" id="breakdown"></div>
+    </div>
+  </div>
+
+  <script>
+    const travelInputs = document.getElementById('travelInputs');
+    const travelType = document.getElementById('travelType');
+    const supplyInputs = document.getElementById('supplyInputs');
+    const supplyType = document.getElementById('supplyType');
+
+    travelType.addEventListener('change', () => {
+      travelInputs.innerHTML = travelType.value === 'perkm'
+        ? `
+          <input id="distance" type="number" value="20" min="0" placeholder="Distance (km)" class="w-full rounded-lg border-gray-300 focus:ring-indigo-500 focus:border-indigo-500" />
+          <input id="travelRate" type="number" value="0.85" step="0.01" min="0" placeholder="Cost per km ($)" class="w-full rounded-lg border-gray-300 focus:ring-indigo-500 focus:border-indigo-500" />
+        `
+        : `
+          <input id="flatTravel" type="number" value="25" min="0" placeholder="Flat Travel Rate ($)" class="w-full rounded-lg border-gray-300 focus:ring-indigo-500 focus:border-indigo-500" />
+        `;
+    });
+
+    supplyType.addEventListener('change', () => {
+      supplyInputs.innerHTML = supplyType.value === 'perperson'
+        ? `
+          <input id="supplyCost" type="number" value="2.5" step="0.1" min="0" placeholder="Cost per person ($)" class="w-full rounded-lg border-gray-300 focus:ring-indigo-500 focus:border-indigo-500" />
+          <input id="guests" type="number" value="40" min="0" placeholder="Guests / faces" class="w-full rounded-lg border-gray-300 focus:ring-indigo-500 focus:border-indigo-500" />
+        `
+        : `
+          <input id="flatSupply" type="number" value="30" min="0" placeholder="Flat Supply Cost ($)" class="w-full rounded-lg border-gray-300 focus:ring-indigo-500 focus:border-indigo-500" />
+        `;
+    });
+
+    function calculate() {
+      const rate = parseFloat(document.getElementById('rate').value) || 0;
+      const hours = parseFloat(document.getElementById('hours').value) || 0;
+      const includeGST = document.getElementById('includeGST').checked;
+
+      const labor = rate * hours;
+
+      let travel = 0;
+      if (travelType.value === 'perkm') {
+        const distance = parseFloat(document.getElementById('distance').value) || 0;
+        const travelRate = parseFloat(document.getElementById('travelRate').value) || 0;
+        travel = distance * travelRate * 2; // round trip
+      } else {
+        travel = parseFloat(document.getElementById('flatTravel').value) || 0;
+      }
+
+      let supplies = 0;
+      if (supplyType.value === 'perperson') {
+        const cost = parseFloat(document.getElementById('supplyCost').value) || 0;
+        const guests = parseFloat(document.getElementById('guests').value) || 0;
+        supplies = cost * guests;
+      } else {
+        supplies = parseFloat(document.getElementById('flatSupply').value) || 0;
+      }
+
+      const subtotal = labor + travel + supplies;
+      const gst = includeGST ? subtotal * 0.15 : 0;
+      const total = subtotal + gst;
+
+      document.getElementById('result').classList.remove('hidden');
+      document.getElementById('totalDisplay').textContent = `$${total.toFixed(2)}`;
+      document.getElementById('breakdown').innerHTML = `
+        <div>Labor: $${labor.toFixed(2)}</div>
+        <div>Travel: $${travel.toFixed(2)}</div>
+        <div>Supplies: $${supplies.toFixed(2)}</div>
+        ${includeGST ? `<div>GST (15%): $${gst.toFixed(2)}</div>` : ''}
+      `;
+    }
+  </script>
+</body>
+</html>
